@@ -204,8 +204,6 @@ pub const SCAN: OperatorConstraints = OperatorConstraints {
                     Ok::<(), #root::redis::RedisError>(())
                 }).await.expect("Redis scan initialization failed");
 
-                println!("Here we would actually do the next step, which is not implemented yet");
-
                 let mut conn = client.get_multiplexed_async_connection().await.expect("Redis connection failed");
 
                 loop {
@@ -243,11 +241,9 @@ pub const SCAN: OperatorConstraints = OperatorConstraints {
                     }
                 }
 
-                // TODO: IMPLEMENT THE ACTUAL UPDATE STEP IN A LOOP
                 None
             }
 
-            // let #state_ident = &mut #singleton_output_ident;
 
             #[allow(clippy::redundant_closure_call)]
             call_scan_redis_fn(#redis_client_ident.clone(), #redis_key_ident.clone(), #redis_init_once_ident.clone(), #initializer_func_ident.clone(), #iterator_item_ident, #func)

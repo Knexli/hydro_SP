@@ -65,7 +65,7 @@ pub fn register_channel(
     }
 
     // Create a queue dedicated to this Hydro channel.
-    let (tx, rx) = mpsc::channel(64);
+    let (tx, rx) = mpsc::channel(1);
 
     registry.insert(channel_name.to_owned(), tx);
 
@@ -185,7 +185,7 @@ pub async fn handle_hydro_receive(
         return StatusCode::NOT_FOUND;
     };
 
-    // Deliver the message to the corresponding Hydro source.
+    // Deliver the message to the corresponding Hydro source. Here we note that in case the receiver queue is full, this statement will block until the queue on the other tenant has space.
     match tx.send(BytesMut::from(body.as_ref())).await {
         Ok(()) => StatusCode::ACCEPTED,
         Err(_) => StatusCode::SERVICE_UNAVAILABLE,

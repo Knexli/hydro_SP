@@ -521,6 +521,13 @@ pub struct DeployResult<'a, D: Deploy<'a>> {
     externals: SparseSecondaryMap<LocationKey, D::External>,
 }
 
+#[derive(Clone)]
+pub struct AutoscalingConfig {
+    pub min_scale: Option<u32>,
+    pub max_scale: Option<u32>,
+    pub concurrency_target: Option<u32>,
+}
+
 impl<'a, D: Deploy<'a>> DeployResult<'a, D> {
     pub fn get_process<P>(&self, p: &Process<'_, P>) -> &D::Process {
         let LocationId::Process(location_key) = p.id() else {

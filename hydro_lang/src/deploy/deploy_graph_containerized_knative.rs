@@ -82,7 +82,10 @@ pub struct ClusterManifest {
 
 use super::deploy_runtime_containerized_knative::*;
 use crate::compile::builder::ExternalPortId;
-use crate::compile::deploy::DeployResult;
+use crate::compile::deploy::{
+    DeployResult,
+    AutoscalingConfig,
+};
 use crate::compile::deploy_provider::{
     ClusterSpec, Deploy, ExternalSpec, Node, ProcessSpec, RegisterPort,
 };
@@ -396,6 +399,7 @@ impl KnativeDeploy {
     pub async fn generate_deploy_files(
         &self,
         nodes: &DeployResult<'_, Self>,
+        config: &Option<AutoscalingConfig>
     ) -> Result<(), Box<dyn Error>> {
         let manifest: HydroManifest = self.export(nodes);
 
@@ -411,6 +415,12 @@ impl KnativeDeploy {
             fs::remove_dir_all(&deployment_dir)?;
         }
         fs::create_dir_all(&deployment_dir)?;
+
+        let final_config: AutoscalingConfig = config.as_ref().unwrap_or(&AutoscalingConfig {
+            min_scale: None,
+            max_scale: None,
+            concurrency_target: None,
+        }).clone();
 
         for process in manifest.processes.values() {
             let process_dir = deployment_dir.join(&process.task_family);
@@ -450,6 +460,9 @@ metadata:
   namespace: default
 spec:
   template:
+    metadata:
+      annotations:
+{}{}{}{}
     spec:
       containers:
         - image: dev.local/{}:v1
@@ -457,6 +470,10 @@ spec:
 
 ",
                 process.task_family,
+                if final_config.min_scale.is_some() {format!("        autoscaling.knative.dev/min-scale: \"{}\"\n", final_config.min_scale.unwrap())} else {String::new()},
+                if final_config.max_scale.is_some() {format!("        autoscaling.knative.dev/max-scale: \"{}\"\n", final_config.max_scale.unwrap())} else {String::new()},
+                "        autoscaling.knative.dev/metric: \"concurrency\"\n",
+                if final_config.concurrency_target.is_some() {format!("        autoscaling.knative.dev/target: \"{}\"\n", final_config.concurrency_target.unwrap())} else {String::new()},
                 process.task_family,
                 if ports.is_empty() {
                     String::new()
