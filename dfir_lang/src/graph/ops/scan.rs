@@ -199,7 +199,7 @@ pub const SCAN: OperatorConstraints = OperatorConstraints {
 
                     let initialized: Option<String> = #root::redis::cmd("SET").arg(&key).arg(&serialized).arg("NX").query_async(&mut conn).await?;
 
-                    println!("Initialized key {}: {}", key, initialized.is_some());
+                    // println!("Initialized key {}: {}", key, initialized.is_some());
 
                     Ok::<(), #root::redis::RedisError>(())
                 }).await.expect("Redis scan initialization failed");
