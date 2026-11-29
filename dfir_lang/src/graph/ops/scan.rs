@@ -127,7 +127,11 @@ pub const SCAN: OperatorConstraints = OperatorConstraints {
 
             let #redis_key_ident = #redis_key.to_string();
 
-            let #redis_init_once_ident = std::sync::Arc::new(#root::tokio::sync::OnceCell::<()>::new());
+            let #redis_init_once_ident = std::sync::Arc::new(
+                #root::tokio::sync::OnceCell::<
+                    #root::redis::aio::MultiplexedConnection
+                >::new()
+            );
 
             //
             // #[allow(unused_mut, reason = "for if `Fn` instead of `FnMut`.")]
@@ -175,7 +179,11 @@ pub const SCAN: OperatorConstraints = OperatorConstraints {
             async fn call_scan_redis_fn<Accum, Item, Output, Init>(
                 client: #root::redis::Client,
                 key: String,
-                init_once: std::sync::Arc<#root::tokio::sync::OnceCell<()>>,
+                init_once: std::sync::Arc<
+                    #root::tokio::sync::OnceCell<
+                        #root::redis::aio::MultiplexedConnection
+                    >
+                >,
                 init_fn: std::sync::Arc<Init>,
                 item: Item,
                 func: impl Fn(&mut Accum, Item) -> Option<Output>,
@@ -185,7 +193,7 @@ pub const SCAN: OperatorConstraints = OperatorConstraints {
                 Item: Clone,
                 Init: Fn() -> Accum,
             {
-                init_once.get_or_try_init(|| async {
+                let mut conn = init_once.get_or_try_init(|| async {
                     let initial_value: Accum = init_fn(); // note that we do not consider async initialize or step functions
 
                     let record = #redis_record_type_ident {
@@ -201,10 +209,10 @@ pub const SCAN: OperatorConstraints = OperatorConstraints {
 
                     // println!("Initialized key {}: {}", key, initialized.is_some());
 
-                    Ok::<(), #root::redis::RedisError>(())
-                }).await.expect("Redis scan initialization failed");
+                    Ok::<_, #root::redis::RedisError>(conn)
+                }).await.expect("Redis scan initialization failed").clone();
 
-                let mut conn = client.get_multiplexed_async_connection().await.expect("Redis connection failed");
+                // let mut conn = client.get_multiplexed_async_connection().await.expect("Redis connection failed");
 
                 loop {
                     let bytes_wrapped: Option<Vec<u8>> = #root::redis::cmd("GET").arg(&key).query_async(&mut conn).await.unwrap_or_else(|err| {
