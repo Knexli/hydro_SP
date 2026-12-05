@@ -143,7 +143,7 @@ pub fn http_sink(
             //     payload.len()
             // );
 
-            let start = std::time::Instant::now();
+            // let start = std::time::Instant::now();
 
             let response = client
                 .post(&url)
@@ -155,12 +155,12 @@ pub fn http_sink(
                     io::Error::other(error)
                 })?;
 
-            let elapsed = start.elapsed();
+            // let elapsed = start.elapsed();
 
-            eprintln!(
-                "[Hydro sender] HTTP round trip: {:.3} ms",
-                elapsed.as_secs_f64() * 1000.0
-            );
+            // eprintln!(
+            //     "[Hydro sender] HTTP round trip: {:.3} ms",
+            //     elapsed.as_secs_f64() * 1000.0
+            // );
 
             // eprintln!(
             //     "[Hydro sender] HTTP status: {}",
