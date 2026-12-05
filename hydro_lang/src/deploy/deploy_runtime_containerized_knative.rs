@@ -183,9 +183,9 @@ pub async fn handle_hydro_receive(
     Path(channel_name): Path<String>,
     body: Bytes,
 ) -> axum::http::StatusCode {
-    eprintln!(
-        "HTTP receiver got {} bytes on channel {}", body.len(), channel_name
-    );
+    // eprintln!(
+    //     "HTTP receiver got {} bytes on channel {}", body.len(), channel_name
+    // );
 
     // Find the channel's sender.
     let tx = {
