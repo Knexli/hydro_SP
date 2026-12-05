@@ -137,11 +137,13 @@ pub fn http_sink(
     Box::pin(futures::sink::unfold(
         (client, url),
         |(client, url), payload: Bytes| async move {
-            eprintln!(
-                "[Hydro sender] POST {} ({} bytes)",
-                url,
-                payload.len()
-            );
+            // eprintln!(
+            //     "[Hydro sender] POST {} ({} bytes)",
+            //     url,
+            //     payload.len()
+            // );
+
+            let start = std::time::Instant::now();
 
             let response = client
                 .post(&url)
@@ -153,13 +155,23 @@ pub fn http_sink(
                     io::Error::other(error)
                 })?;
 
+            let elapsed = start.elapsed();
+
             eprintln!(
-                "[Hydro sender] HTTP status: {}",
-                response.status()
+                "[Hydro sender] HTTP round trip: {:.3} ms",
+                elapsed.as_secs_f64() * 1000.0
             );
+
+            // eprintln!(
+            //     "[Hydro sender] HTTP status: {}",
+            //     response.status()
+            // );
 
             response
                 .error_for_status()
+                .map_err(io::Error::other)?
+                .bytes()
+                .await
                 .map_err(io::Error::other)?;
 
             Ok::<_, io::Error>((client, url))
